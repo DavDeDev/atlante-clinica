@@ -852,6 +852,17 @@
       if (INK.has(px[0])) { const g = INK.get(px[0]); return g >= 0 ? g : -1; }
       const p = parts[px[0] - 1]; return p && p.g >= 0 ? p.g : -1;
     }
+    function pickPart(cx, cy) {
+      if (!fbo || !BW) return null;
+      const x = Math.floor(cx / cssW * BW), y = Math.floor((1 - cy / cssH) * BH);
+      if (x < 0 || y < 0 || x >= BW || y >= BH) return null;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.readBuffer(gl.COLOR_ATTACHMENT2);
+      const px = new Uint8Array(4); gl.readPixels(x, y, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      if (!px[3]) return null;
+      return parts.find((p) => (p.ink || p.id) === px[0]) || null;
+    }
+    const fx = (k, a) => { const F = typeof window !== 'undefined' && window.FX; if (k && F && F[k]) F[k](a); };
     let drag = null;
     const PTR = new Map(); let pinch = null;
     const spin = (q) => { S.qT = Q.norm(Q.mul(q, S.qT)); };
@@ -915,7 +926,7 @@
     const endDrag = (ev) => {
       if (FREE) { PTR.delete(ev.pointerId); if (PTR.size < 2) pinch = null; }
       if (!drag || ev.pointerId !== drag.id) return;
-      if (!drag.moved && ev.type === 'pointerup') { const g = pick(drag.cx, drag.cy); if (QZ.on) { if (QZ.touch) QZ.touch(g); } else select(g === sel ? -1 : g); }
+      if (!drag.moved && ev.type === 'pointerup') { const g = pick(drag.cx, drag.cy); if (QZ.on) { if (QZ.touch) QZ.touch(g); } else if (!(cfg.tap && cfg.tap(pickPart(drag.cx, drag.cy)))) { const was = sel; select(g === sel ? -1 : g); fx(sel >= 0 && sel !== was ? 'select' : was >= 0 ? 'tap' : ''); } }
       drag = null; touched = performance.now();
     };
     window.addEventListener('pointerup', endDrag); window.addEventListener('pointercancel', endDrag);
@@ -1081,6 +1092,7 @@
       QZ.done = true; QZ.touch = null;
       if (right) { QZ.ok++; QZ.W[it.key] = Math.max(0, (QZ.W[it.key] || 0) - 1); } else QZ.W[it.key] = (QZ.W[it.key] || 0) + 1;
       store.set(QZ.W);
+      fx(right ? 'ok' : 'no');
       qPanel.querySelectorAll('.x3-q-o button').forEach((b, j) => { b.disabled = true; if (j === it.answer) b.classList.add('ok'); else if (j === k) b.classList.add('no'); });
       let msg;
       if (it.touch != null) { msg = right ? 'Giusto.' : k >= 0 ? 'No: hai toccato <b>' + esc(GROUPS[k].n) + '</b>. Quella giusta è evidenziata.' : 'È quella evidenziata.'; select(it.touch, true); }
@@ -1098,6 +1110,7 @@
       if (cfg.quizStart) cfg.quizStart(API);
       select(-1, true);
       const n = QZ.items.length, r = QZ.ok;
+      fx('done', r >= n - 1);
       qPanel.innerHTML = '<p class="x3-q-n">Risultato</p><p class="x3-q-t"><b>' + r + ' su ' + n + '</b>. ' + (r === n ? 'Tutte giuste.' : r >= n - 2 ? 'Quasi: le domande sbagliate torneranno più spesso.' : 'Le domande sbagliate torneranno più spesso: rileggi le schede e riprova.') + '</p><div class="x3-q-nav"><button type="button" class="x3-q-again">Altre domande</button><button type="button" class="x3-q-skip">Esci</button></div>';
       qPanel.querySelector('.x3-q-again').addEventListener('click', startQuiz);
       qPanel.querySelector('.x3-q-skip').addEventListener('click', endQuiz);
@@ -1109,7 +1122,7 @@
       qBtn.addEventListener('click', startQuiz);
       ctlEl.insertBefore(qBtn, ctlEl.firstChild);
     }
-    const API = { dbg: () => ({ visible, raf, dirty, touched }), S, parts, HIDE, select, setExplode, root, sel: () => sel, home, look, Q, quiz: () => QZ.on,
+    const API = { dbg: () => ({ visible, raf, dirty, touched }), S, parts, HIDE, select, setExplode, root, sel: () => sel, home, look, Q, quiz: () => QZ.on, pickPart,
       touch: () => { touched = performance.now(); }, wake: () => { dirty = true; wake(); }, draw: () => { dirty = true; snapFrame = true; draw(); } };
     (window.__x3 = window.__x3 || {})[root.id] = API;
     if (cfg.ready) cfg.ready(API);

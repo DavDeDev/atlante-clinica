@@ -371,7 +371,7 @@
       if (api) { api.select(-1, true); if (user) api.touch(); api.wake(); }
     }
     btns.forEach((b, j) => b.addEventListener('click', () => choose(j, true)));
-    if (lpiBtn) lpiBtn.addEventListener('click', () => { if (cs !== 4) return; lpi = !lpi; lpiBtn.setAttribute('aria-pressed', String(lpi)); setNote(); if (api) { api.touch(); api.wake(); } });
+    if (lpiBtn) lpiBtn.addEventListener('click', () => { if (cs !== 4) return; lpi = !lpi; if (lpi && window.FX) window.FX.zap(); lpiBtn.setAttribute('aria-pressed', String(lpi)); setNote(); if (api) { api.touch(); api.wake(); } });
     const VIEW_ANG = { yaw: 90, pitch: 25, roll: 90, zoom: 3.4, at: W(3.4, 9.0, A1) };
     const VIEW_DISC = { yaw: 15, pitch: 15, zoom: 5, at: W(0, ZD, 0) };
     function view(btn, other, v) {
@@ -498,6 +498,7 @@
         const rpT = c.bomb ? 2.9 : cs === 4 && lpi ? 1.45 : 1.75;
         cur.rp = e(cur.rp, rpT, 0.8); if (Math.abs(cur.rp - rpT) < 1e-3) cur.rp = rpT;
         cur.p = e(cur.p, iop(c), c.bomb ? 1.6 : 0.9);
+        if (p0 <= 40 && cur.p > 40 && window.FX) window.FX.alarm();
         cur.cd = e(cur.cd, c.cd, 1.0); if (Math.abs(cur.cd - c.cd) < 1e-3) cur.cd = c.cd;
         cur.F = e(cur.F, c.F, 0.6); cur.C = e(cur.C, c.C, 0.6);
         shape();

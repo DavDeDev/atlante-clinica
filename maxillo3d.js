@@ -753,7 +753,7 @@
         const l0 = lux; lux += (luxT - lux) * (reduce ? 1 : 1 - Math.exp(-dt * 1.6)); if (Math.abs(lux - luxT) < 1e-3) lux = luxT;
         /* click: il condilo scavalca la banda posteriore aprendo oltre ~0,42 e la riperde chiudendo sotto ~0,12 */
         if (flash > 0) { flash -= dt; busy = true; }
-        if (cs === 1) { const tau = smooth(0.22, 1, u); if (!reduced && tau > 0.34) { reduced = true; flash = 0.9; } if (reduced && tau < 0.1) { reduced = false; flash = 0.6; } const c0 = click; click += ((reduced ? 1 : 0) - click) * (reduce ? 1 : 1 - Math.exp(-dt * 18)); if (Math.abs(click - c0) > 1e-4) busy = true; }
+        if (cs === 1) { const tau = smooth(0.22, 1, u); if (!reduced && tau > 0.34) { reduced = true; flash = 0.9; if (window.FX) window.FX.click(false); } if (reduced && tau < 0.1) { reduced = false; flash = 0.6; if (window.FX) window.FX.click(true); } const c0 = click; click += ((reduced ? 1 : 0) - click) * (reduce ? 1 : 1 - Math.exp(-dt * 18)); if (Math.abs(click - c0) > 1e-4) busy = true; }
         place();
         if (cs === 0 && reducing === false && redBtn.hidden === false) { redBtn.hidden = true; playBtn.hidden = false; mark(0); root.querySelector('.bk-note').innerHTML = NOTES[0]; sync(); }
         return busy || u !== u0 || lux !== l0;
