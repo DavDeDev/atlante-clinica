@@ -365,6 +365,44 @@
   if (typeof module !== 'undefined' && module.exports) module.exports = X3D;
   if (G) G.X3D = X3D;
 
+  /* contesti WebGL della pagina: al massimo POOL.cap svegli; dormono per primi quelli fuori schermo visti da più tempo */
+  const POOL = {
+    cap: 6, slots: [], t: 0,
+    add(s) { this.slots.push(s); this.trim(); },
+    trim() {
+      const awake = this.slots.filter((s) => !s.asleep && s.ext);
+      if (awake.length <= this.cap) return;
+      const idle = awake.filter((s) => !s.visible).sort((a, b) => a.seen - b.seen);
+      for (let k = awake.length - this.cap; k > 0 && idle.length; k--) idle.shift().sleep();
+    }
+  };
+  X3D.POOL = POOL;
+
+  /* modalità leggera, per le GPU deboli (telefoni di qualche anno fa): una sola tavola 3D viva alla volta,
+     risoluzione più bassa e niente precaricamento del capitolo dopo. Si attiva da sola (memoria, core, GPU
+     o immagini a scatti) e si può forzare con ?gpu=low (o spegnere con ?gpu=high). */
+  const LITE = { on: false, subs: [], slow: 0 };
+  X3D.LITE = LITE;
+  LITE.set = function (on, why) {
+    if (LITE.on === on) return; LITE.on = on; POOL.cap = on ? 1 : 6; POOL.trim();
+    try { document.documentElement.toggleAttribute('data-gpu-lite', on); if (on) console.info('Atlante: modalità leggera (' + why + ')'); } catch (e) { }
+    LITE.subs.forEach((f) => f());
+  };
+  LITE.probe = function (gl) {
+    if (LITE.probed) return; LITE.probed = true;
+    let q = ''; try { q = new URLSearchParams(location.search).get('gpu') || ''; } catch (e) { }
+    if (q === 'high') return;
+    if (q === 'low') return LITE.set(true, 'richiesta');
+    const nav = navigator; let r = '';
+    try { const d = gl.getExtension('WEBGL_debug_renderer_info'); r = d ? String(gl.getParameter(d.UNMASKED_RENDERER_WEBGL)) : ''; } catch (e) { }
+    let why = '';
+    if (nav.deviceMemory && nav.deviceMemory <= 2) why = 'poca memoria';
+    else if (/Android|Mobi/i.test(nav.userAgent || '') && nav.hardwareConcurrency && nav.hardwareConcurrency <= 4) why = 'telefono con pochi core';
+    else if (/Adreno.{0,8}[2-4]\d\d\b|Mali-(4|T[67])\d\d|PowerVR (SGX|Rogue G6)|VideoCore|SwiftShader|llvmpipe|Software/i.test(r)) why = 'GPU debole (' + r + ')';
+    else if (gl.getParameter(gl.MAX_TEXTURE_SIZE) <= 4096) why = 'texture piccole';
+    if (why) LITE.set(true, why);
+  };
+
   /* ---------------- figura ---------------- */
   function mount(root, cfg) {
     /* ---------------- figura ---------------- */
@@ -385,6 +423,12 @@
       b.addEventListener('click', () => select(sel === i ? -1 : i));
       btnsEl.appendChild(b); return b;
     });
+    /* la selezione delle parti fa da legenda: sale in cima ai comandi e porta con sé i colori;
+       restano nella legenda solo le voci il cui colore non è in nessun pulsante */
+    { const leg = btnsEl.parentElement, have = new Set(GROUPS.map((G) => G.k)), keysEl = root.querySelector('.iso-keys');
+      if (leg) leg.insertBefore(btnsEl, leg.firstChild);
+      if (keysEl) { keysEl.querySelectorAll('.iso-key').forEach((k) => { const sw = k.querySelector('.x3-sw'); if (sw && have.has(sw.getAttribute('data-k'))) k.remove(); });
+        if (!keysEl.querySelector('.iso-key')) keysEl.remove(); } }
     const fmt = (v) => { v /= U_MM; return v < 9.95 ? v.toFixed(1).replace('.', ',') : v.toFixed(0); };
     function sizeOf(g) {
       const ps = parts.filter((p) => p.g === g);
@@ -411,6 +455,7 @@
       const hint = root.querySelector('[data-corner="hint"]'); if (hint) hint.textContent = 'Tocca una parte qui sotto'; }
     if (!gl) { noGL(); return; }
     stage.setAttribute('data-gl', ''); live = true;
+    LITE.probe(gl);
 
     function sh(type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
     function prog(vs, fs) {
@@ -527,10 +572,10 @@
   void main(){ vQ=aP; float c=cos(uRot), s=sin(uRot); vec2 q=vec2(aP.x*uR.x,aP.y*uR.y); q=vec2(c*q.x-s*q.y,s*q.x+c*q.y);
     gl_Position=uProj*uView*vec4(uC+vec3(q.x,0.,q.y),1.); }`;
 
-    let P_SCENE, P_POST, P_LINE, P_HALO;
-    try {
-      P_SCENE = prog(SCENE_VS, SCENE_FS); P_POST = prog(QUAD_VS, POST_FS); P_LINE = prog(LINE_VS, LINE_FS); P_HALO = prog(HALO_VS, HALO_FS);
-    } catch (err) { console.error(err); noGL(); return; }
+    /* tutte le risorse GL nascono qui: si rifanno uguali quando il contesto torna dopo il sonno */
+    let P_SCENE, P_POST, P_LINE, P_HALO, quadVao;
+    function initGL() {
+    P_SCENE = prog(SCENE_VS, SCENE_FS); P_POST = prog(QUAD_VS, POST_FS); P_LINE = prog(LINE_VS, LINE_FS); P_HALO = prog(HALO_VS, HALO_FS);
 
     /* buffer per parte */
     for (const p of parts) {
@@ -551,9 +596,11 @@
       }
     }
     gl.bindVertexArray(null);
-    const quadVao = gl.createVertexArray(); gl.bindVertexArray(quadVao);
+    quadVao = gl.createVertexArray(); gl.bindVertexArray(quadVao);
     { const b = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, b); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 1, -1, -1, 1, 1, 1]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0); }
     gl.bindVertexArray(null);
+    fbo = null; BW = BH = 0;
+    }
 
     /* G-buffer */
     let fbo = null, texC, texN, texI, texD, BW = 0, BH = 0;
@@ -570,6 +617,7 @@
       gl.bindFramebuffer(gl.FRAMEBUFFER, null);
       BW = w; BH = h;
     }
+    try { initGL(); } catch (err) { console.error(err); noGL(); return; }
 
     /* toni dal tema della pagina */
     let TOK = {};
@@ -611,7 +659,7 @@
     else if (FREE && cfg.center) SCENE.TC = cfg.center.slice();
     const Q0 = FREE ? Q.euler(cfg.yaw != null ? cfg.yaw : T0, cfg.pitch != null ? cfg.pitch : E0, cfg.roll) : null;
     if (FREE) { S.q = Q0.slice(); S.qT = Q0.slice(); S.zoom = 1; S.zoomT = 1; S.at = SCENE.TC.slice(); S.atT = SCENE.TC.slice(); }
-    let dirty = true, visible = false, raf = 0, touched = 0, tourT = 0, frameZoom = null, snapFrame = true;
+    let lost = false, dirty = true, visible = false, raf = 0, touched = 0, tourT = 0, frameZoom = null, snapFrame = true;
     const mat = {
       mul(a, b) { const o = new Float32Array(16); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k * 4 + j] * b[i * 4 + k]; o[i * 4 + j] = s; } return o; },
       rotY(a, c) { const C = Math.cos(a), s = Math.sin(a); const T = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, c[0], c[1], c[2], 1]); const R = new Float32Array([C, 0, -s, 0, 0, 1, 0, 0, s, 0, C, 0, 0, 0, 0, 1]); const Ti = new Float32Array([1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, -c[0], -c[1], -c[2], 1]); return mat.mul(T, mat.mul(R, Ti)); },
@@ -660,9 +708,9 @@
     function resize() {
       const r = stage.getBoundingClientRect(); cssW = r.width; cssH = r.height;
       if (cssW < 2 || cssH < 2) return false;
-      const k = Math.min(3, Math.max(2, window.devicePixelRatio || 1));
+      const k = LITE.on ? Math.min(1.5, Math.max(1, window.devicePixelRatio || 1)) : Math.min(3, Math.max(2, window.devicePixelRatio || 1));
       let w = Math.round(cssW * k), h = Math.round(cssH * k);
-      const cap = 4.2e6; if (w * h > cap) { const s = Math.sqrt(cap / (w * h)); w = Math.round(w * s); h = Math.round(h * s); }
+      const cap = LITE.on ? 1.3e6 : 4.2e6; if (w * h > cap) { const s = Math.sqrt(cap / (w * h)); w = Math.round(w * s); h = Math.round(h * s); }
       if (w !== canvas.width || h !== canvas.height) { canvas.width = w; canvas.height = h; }
       if (w !== BW || h !== BH) alloc(w, h);
       return true;
@@ -842,7 +890,7 @@
 
     /* ---------------- interazione ---------------- */
     function pick(cx, cy) {
-      if (!fbo || !BW) return -1;
+      if (lost || !fbo || !BW) return -1;
       const x = Math.floor(cx / cssW * BW), y = Math.floor((1 - cy / cssH) * BH);
       if (x < 0 || y < 0 || x >= BW || y >= BH) return -1;
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.readBuffer(gl.COLOR_ATTACHMENT2);
@@ -853,7 +901,7 @@
       const p = parts[px[0] - 1]; return p && p.g >= 0 ? p.g : -1;
     }
     function pickPart(cx, cy) {
-      if (!fbo || !BW) return null;
+      if (lost || !fbo || !BW) return null;
       const x = Math.floor(cx / cssW * BW), y = Math.floor((1 - cy / cssH) * BH);
       if (x < 0 || y < 0 || x >= BW || y >= BH) return null;
       gl.bindFramebuffer(gl.FRAMEBUFFER, fbo); gl.readBuffer(gl.COLOR_ATTACHMENT2);
@@ -866,6 +914,14 @@
     let drag = null;
     const PTR = new Map(); let pinch = null;
     const spin = (q) => { S.qT = Q.norm(Q.mul(q, S.qT)); };
+    /* cfg.floor (gradi): il modello sta su un piano. La vista diventa da giradischi: si gira intorno alla verticale del
+       modello e si inclina fra cfg.floor e la vista dall'alto, senza rollio; non si va mai sotto il piano né a testa in giù */
+    function floorClamp(q) {
+      const u = Q.rot(q, [0, 1, 0]), lo = cfg.floor * PI / 180;
+      const p = clamp(Math.atan2(u[2], u[1]), lo, PI / 2), c = Math.cos(p), s = Math.sin(p);
+      const x = Q.rot(q, [1, 0, 0]), y = Math.atan2(-(-s * x[1] + c * x[2]), x[0]);
+      return Q.euler(y * 180 / PI, p * 180 / PI, 0);
+    }
     if (FREE) {
       canvas.style.touchAction = 'none'; stage.style.touchAction = 'none';
       canvas.addEventListener('pointerdown', (ev) => {
@@ -979,10 +1035,13 @@
     let lastRO = '';
     function tick(now) {
       raf = 0;
+      if (lost) return;
+      const raw = S.last ? now - S.last : 0;
+      if (!LITE.on && visible) { if (raw > 45 && raw < 400) { if (++LITE.slow >= 30) LITE.set(true, 'immagini a scatti'); } else if (raw < 34) LITE.slow = 0; }
       const dt = Math.min(0.05, S.last ? (now - S.last) / 1000 : 0.016); S.last = now;
       const reduce = still.matches;
       /* giro lento quando nessuno tocca */
-      if (!reduce && !drag && !QZ.on && now - touched > (cfg.idleAfter || 7000)) { tourT += dt; if (cfg.idle) cfg.idle(dt); else if (FREE) spin(Q.axis([0, 1, 0], dt * 0.14 * Math.cos(tourT * 0.16))); else S.turnT = S.turnT + dt * 7 * Math.cos(tourT * 0.16); }
+      if (false && !reduce && !drag && !QZ.on && now - touched > (cfg.idleAfter || 7000)) { tourT += dt; if (cfg.idle) cfg.idle(dt); else if (FREE) spin(Q.axis([0, 1, 0], dt * 0.14 * Math.cos(tourT * 0.16))); else S.turnT = S.turnT + dt * 7 * Math.cos(tourT * 0.16); }
       const busy = cfg.animate ? cfg.animate(dt, reduce) : false; if (busy) dirty = true;
       const k = reduce ? 1 : 1 - Math.exp(-dt * 6), ke = reduce ? 1 : 1 - Math.exp(-dt * 2.2);
       const pt = S.turn, pe = S.e, pv = S.elev;
@@ -992,6 +1051,7 @@
       if (Math.abs(S.elev - S.elevT) < 0.01) S.elev = S.elevT;
       let freeMove = false;
       if (FREE) {
+        if (cfg.floor != null) S.qT = floorClamp(S.qT);
         const kq = reduce ? 1 : 1 - Math.exp(-dt * (drag && drag.moved ? 16 : 6));
         const q1 = Q.slerp(S.q, S.qT, kq), dq = Math.abs(q1[0] - S.q[0]) + Math.abs(q1[1] - S.q[1]) + Math.abs(q1[2] - S.q[2]) + Math.abs(q1[3] - S.q[3]);
         S.q = dq < 1e-6 ? S.qT.slice() : q1;
@@ -1003,18 +1063,35 @@
       const wasDirty = dirty; dirty = false;
       if (moving || wasDirty) draw();
       const ro = writeReadout(); void ro;
-      const idleTour = !reduce && !drag && !QZ.on && now - touched > 7000;
+      const idleTour = false;
       if (visible && (moving || dirty || wasDirty || idleTour || busy || drag || S.turn !== S.turnT || S.e !== S.eT)) raf = requestAnimationFrame(tick);
       else {
         raf = 0; S.last = 0;
-        if (visible && !reduce && !drag) { clearTimeout(tourTimer); tourTimer = setTimeout(wake, Math.max(60, 7050 - (now - touched))); }
+        if (false) { clearTimeout(tourTimer); tourTimer = setTimeout(wake, Math.max(60, 7050 - (now - touched))); }
       }
     }
     let tourTimer = 0;
-    function wake() { if (!raf && visible) raf = requestAnimationFrame(tick); }
+    function wake() { if (!raf && visible && !lost) raf = requestAnimationFrame(tick); }
+    /* sonno e risveglio del contesto: Chrome ne tiene vivi ~16 per pagina e oltre spegne i più vecchi (la faccina triste).
+       Le tavole fuori schermo cedono il loro contesto (POOL) e lo riprendono quando tornano in vista. */
+    const slot = { seen: performance.now(), visible: false, ext: gl.getExtension('WEBGL_lose_context'), asleep: false };
+    slot.sleep = () => { if (slot.asleep || !slot.ext) return; slot.asleep = true; lost = true; if (raf) cancelAnimationFrame(raf); raf = 0; slot.ext.loseContext(); };
+    slot.rise = () => { if (!slot.asleep) return; slot.asleep = false; try { slot.ext.restoreContext(); } catch (err) { console.error(err); } };
+    canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); lost = true; if (raf) cancelAnimationFrame(raf); raf = 0; clearTimeout(tourTimer); });
+    canvas.addEventListener('webglcontextrestored', () => {
+      try { initGL(); } catch (err) { console.error(err); noGL(); return; }
+      lost = false; dirty = true; snapFrame = true; readTokens(); wake();
+    });
+    POOL.add(slot);
+    LITE.subs.push(() => { dirty = true; wake(); });
     readTokens();
     new MutationObserver(readTokens).observe(document.body, { attributes: true, attributeFilter: ['data-theme', 'class'] });
-    new IntersectionObserver((es) => { visible = es.some((e) => e.isIntersecting); if (visible) { dirty = true; wake(); } }, { rootMargin: '80px' }).observe(stage);
+    new IntersectionObserver((es) => {
+      /* un capitolo nascosto dal router ha altezza 0: l'IO lo dà "intersecante" a area nulla, quindi conta l'area vera */
+      visible = es.some((e) => e.isIntersecting && e.intersectionRatio > 0); slot.visible = visible; slot.seen = performance.now();
+      if (visible) { slot.rise(); dirty = true; wake(); }
+      POOL.trim();
+    }, { rootMargin: '80px', threshold: [0, 0.001] }).observe(stage);
     new ResizeObserver(() => { dirty = true; wake(); }).observe(stage);
     still.addEventListener('change', () => { dirty = true; wake(); });
     if (tog) tog.textContent = 'Ricomponi';

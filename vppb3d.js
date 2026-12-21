@@ -168,14 +168,37 @@
   const F = 2.0;
   let LAY = null;
 
+  /* lettino da visita (accorciato ai piedi, alla scala del manichino) e pavimento: per capire dov'è il sotto */
+  function couch() {
+    const out = [], { PM, yT, yC } = LAY, x0 = PM[0] - 44, x1 = PM[0] + 44, z0 = PM[2] - 26, z1 = PM[2] + 92, yF = yC - 7, yL = yF - 5;
+    { const e = extrude(rrect(-124, -104, 132, 118, 10, 6), yT - 4, yT - 0.05, 1.2, TONE.lo), L = e.L, y = yT - 0.02;
+      polyline(L, [[-117, y, -97], [125, y, -97], [125, y, 111], [-117, y, 111]], TONE.faint, true);
+      out.push({ g: -1, kind: 'stand', mesh: e.m, lines: L, fixed: true, role: 'room' }); }
+    /* cuscino in finta pelle, con le cuciture del bordo e lo stacco dello schienale */
+    { const e = extrude(rrect(x0, z0, x1, z1, 5, 6), yF, yC, 1.8, TONE.lo), L = e.L, y = yC + 0.03;
+      polyline(L, [[x0 + 2.4, y, z0 + 2.4], [x1 - 2.4, y, z0 + 2.4], [x1 - 2.4, y, z1 - 2.4], [x0 + 2.4, y, z1 - 2.4]], TONE.faint, true);
+      seg(L, [x0 + 1, y, PM[2] - 2], [x1 - 1, y, PM[2] - 2], TONE.lo);
+      out.push({ g: -1, kind: 'couch', mesh: e.m, lines: L, fixed: true, role: 'room' }); }
+    /* telo di carta lungo il lettino, e il suo rotolo ai piedi */
+    { const e = extrude(rrect(PM[0] - 30, z0 + 1, PM[0] + 30, z1 - 6, 1, 3), yC - 0.2, yC + 0.35, 0.1, false);
+      out.push({ g: -1, kind: 'stand', mesh: e.m, lines: Lines(), fixed: true, role: 'room' }); }
+    out.push({ g: -1, kind: 'stand', mesh: cylAxis([PM[0] - 32, yC + 3.2, z1 - 3.5], [PM[0] + 32, yC + 3.2, z1 - 3.5], 3.4, 20).m, lines: Lines(), fixed: true, role: 'room' });
+    /* telaio, gambe con i piedini, traversa */
+    { const m = Mesh(), L = Lines(), box = (a, b, c, d, y0, y1, r) => { const e = extrude(rrect(a, c, b, d, r || 1.2, 3), y0, y1, 0.4, TONE.lo); merge(m, e.m); mergeLines(L, e.L); };
+      box(x0 + 3, x1 - 3, z0 + 3, z1 - 3, yL, yF, 1.6);
+      for (const x of [x0 + 7, x1 - 7]) for (const z of [z0 + 7, z1 - 7]) { merge(m, cylAxis([x, yT, z], [x, yL, z], 2.3, 16).m); merge(m, ellipsoid([x, yT + 0.8, z], [3.6, 0, 0], [0, 1.2, 0], [0, 0, 3.6], 16, 8)); }
+      for (const x of [x0 + 7, x1 - 7]) merge(m, cylAxis([x, yT + 9, z0 + 7], [x, yT + 9, z1 - 7], 1.3, 12).m);
+      out.push({ g: -1, kind: 'steel', mesh: m, lines: L, fixed: true, role: 'room' }); }
+    return out;
+  }
   function buildScene() {
     const ST = stand({ TC: [0, 0, 0], yTop: 0, f: F, unit: 1 });
     const yT = ST.yT1;
     const PM = [-54, yT + 46, 6], PT = [52, yT + 66, 0];
-    LAY = { PM, PT, yT };
+    LAY = { PM, PT, yT, yC: PM[1] - 18 };
     const parts = [], S = (o) => { parts.push(o); return o; };
     /* manichino */
-    S({ g: 0, kind: 'skin', mesh: body(), lines: bodyLines(), fixed: true, role: 'body' });
+    { const bm = body(); LAY.BV = bm.p.filter((_, i) => (i / 3 | 0) % 2 === 0); S({ g: 0, kind: 'skin', mesh: bm, lines: bodyLines(), fixed: true, role: 'body' }); }
     S({ g: 0, kind: 'skin', mesh: head(), lines: headLines(), fixed: true, role: 'head' });
     { const gg = goggles(); S({ g: 0, kind: 'gog', mesh: gg.m, lines: gg.L, fixed: true, role: 'head' }); }
     for (const s of [1, -1]) {
@@ -209,8 +232,8 @@
     merge(tm, ellipsoid(PM, [5.2, 0, 0], [0, 5.2, 0], [0, 0, 5.2], 20, 12));
     /* asta del labirinto: forcella che regge l'anello orizzontale, il labirinto sta sospeso al centro */
     const RR = 6.9 * LZ, yR = PT[1];
-    if (!FREE) merge(tm, extrude(circ(PT[0], PT[2], 3.0, 28), ST.yHub - 2, yR - RR + 1, 0.4, false).m);
-    if (!FREE) { const e = extrude(circ(PT[0], PT[2], 7.0, 36), yT, yT + 3.2, 0.6, TONE.lo); merge(tm, e.m); mergeLines(tL, e.L); }
+    merge(tm, extrude(circ(PT[0], PT[2], 3.0, 28), FREE ? yT + 3 : ST.yHub - 2, yR - RR + 1, 0.4, false).m);
+    { const e = extrude(circ(PT[0], PT[2], 7.0, 36), yT, yT + 3.2, 0.6, TONE.lo); merge(tm, e.m); mergeLines(tL, e.L); }
     /* anello orizzontale e semicerchio verticale sotto, come un cardano fermo */
     merge(tm, tube((t) => { const a = 2 * PI * t; return [PT[0] + RR * Math.cos(a), yR, PT[2] + RR * Math.sin(a)]; }, 1.5, 160, 10, false));
     merge(tm, tube((t) => { const a = PI * (1 + t); return [PT[0] + RR * Math.cos(a), yR + RR * Math.sin(a), PT[2]]; }, 1.2, 80, 10));
@@ -221,19 +244,22 @@
     /* freccia della gravità incisa sulla base dell'asta */
     { const x = FREE ? PT[0] + RR + 7 : PT[0] + 4.2, z = FREE ? PT[2] : PT[2] + 4.2, y0 = FREE ? yR + 10 : yT + 30, y1 = FREE ? yR - 10 : yT + 12; seg(tL, [x, y0, z], [x, y1, z], TONE.mid); seg(tL, [x, y1, z], [x - 1.6, y1 + 3, z - 1.6], TONE.mid); seg(tL, [x, y1, z], [x + 1.6, y1 + 3, z + 1.6], TONE.mid); }
     S({ g: -1, kind: 'steel', mesh: tm, lines: tL, fixed: true });
+    if (FREE) for (const o of couch()) S(o);
 
     const sc = finish(parts, { TC: [0, 0, 0], yB0: ST.yB0, yT1: ST.yT1, R: ST.R, halo: ST.halo });
     /* inquadratura fissa: la base, l'anello, il manichino in tutte le posizioni */
     const fr = [];
     const box = (p, X) => { const [a, b] = p.box; for (const x of [a[0], b[0]]) for (const y of [a[1], b[1]]) for (const z of [a[2], b[2]]) fr.push(xfAp(X, [x, y, z])); };
-    for (const p of parts) if (p.g < 0) box(p, XF());
+    for (const p of parts) if (p.g < 0 && p.role !== 'room') box(p, XF());
     for (let k = 0; k < POSES.length; k++) { const X = poseXF(POSES[k].B, POSES[k].H); for (const p of parts) if (p.role === 'body') box(p, X.body); else if (p.role === 'head') box(p, X.head); }
     for (const d of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) fr.push(add(PT, mul(d, 7.2 * LZ)));
     sc.frame = fr;
     return sc;
   }
+  /* il busto appoggia sul lettino: in ogni posa il suo punto più basso sta sul cuscino (seduto, supino, sul fianco) */
+  function restY(B) { let lo = 1e9; const r = B[1], V = LAY.BV; for (let k = 0; k < V.length; k += 3) lo = Math.min(lo, r[0] * V[k] + r[1] * V[k + 1] + r[2] * V[k + 2]); return LAY.yC - (LAY.PM[1] + lo * SD); }
   function poseXF(B, H) {
-    const body = xfMul(XF(m3.I, LAY.PM, SD), XF(B));
+    const body = xfMul(XF(m3.I, add(LAY.PM, [0, restY(B), 0]), SD), XF(B));
     const head = xfMul(body, xfMul(XF(m3.I, NECK), xfMul(XF(H), XF(m3.I, mul(NECK, -1)))));
     return { body, head, W: m3.mul(B, H) };
   }
@@ -357,8 +383,8 @@
   }
   const still = window.matchMedia('(prefers-reduced-motion: reduce)');
   X3.mount(root, {
-    scene, groups: GROUPS, intro: INTRO, name: 'VPPB', total: 18, unit: 1, turn: 24, elev: 26, free: FREE, center: [12, 74, 0], radius: 108, e0: 0, scale: false, keepCtl: true, sizes: false,
-    kinds: { skin: { tex: 0.25 }, gog: { tex: 0.2 }, eye: { tex: 0.05 }, iris: { tex: 0.4 }, pupil: { tex: 0.1 }, post: { tex: 0.3 }, cup: { tex: 0.3 }, oto: { tex: 0.1 }, utr: { tex: 0.3 }, laby: { tex: 0.3 }, coch: { tex: 0.3 } },
+    scene, groups: GROUPS, intro: INTRO, name: 'VPPB', total: 18, unit: 1, turn: 24, elev: 26, free: FREE, floor: 6, center: [12, 74, 0], radius: 108, e0: 0, scale: false, keepCtl: true, sizes: false,
+    kinds: { skin: { tex: 0.25 }, gog: { tex: 0.2 }, eye: { tex: 0.05 }, iris: { tex: 0.4 }, pupil: { tex: 0.1 }, post: { tex: 0.3 }, cup: { tex: 0.3 }, oto: { tex: 0.1 }, utr: { tex: 0.3 }, laby: { tex: 0.3 }, coch: { tex: 0.3 }, couch: { tex: 0.35 }, stand: { tex: 0.12 } },
     readout,
     animate(dt, reduce) {
       if (reduce) { /* movimento ridotto: le pose e gli otoliti arrivano subito al loro stato finale */

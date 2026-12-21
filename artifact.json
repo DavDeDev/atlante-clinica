@@ -1,0 +1,9 @@
+{
+  "title": "Atlante interattivo di clinica medico-chirurgica",
+  "icon": "Book",
+  "contract": "0.2.103",
+  "capabilities": {
+    "db": { "rules": [{ "path": "richieste", "read": "view", "write": "interact" }] },
+    "user": {}
+  }
+}
