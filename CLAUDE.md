@@ -13,6 +13,15 @@ cambiare modello con `/model claude-opus-5-5` (o dal selettore del modello nell'
 Non fare eccezioni nemmeno per «una modifica piccola». `.claude/settings.json` imposta già Opus 5.5 e limita la scelta
 del modello per questo progetto.
 
+## Per ogni tavola: usa la skill `tavola`
+
+Qualunque lavoro su una tavola (nuova, da rifare, da correggere, anche piccolo) si fa seguendo
+`.claude/skills/tavola/SKILL.md`: controllo del modello, tavola modello da leggere, standard della casa (3D,
+`GROUPS`, comandi che cambiano la scena, animazione, etichette ≤ 6 su telefono, quiz con `reveal`), errori già fatti
+e verifica (`node strumenti/verifica.js` + prova nel browser). Si carica da sola; l'utente può anche scrivere
+`/tavola`. Se impari qualcosa di nuovo e utile per le prossime tavole, aggiungilo alla sezione «Errori già fatti»
+della skill.
+
 ## Regole di fondo
 
 - **Tutto in italiano**: testi della pagina, etichette, quiz, commenti nel codice, messaggi di commit.

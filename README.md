@@ -38,6 +38,8 @@ poi apri <http://localhost:8765/>.
 | `cervellogeo.js` | Geometria comune della neurologia (emisfero, nuclei, testa 10-20, impulsi, tracciati) |
 | `riflessi3d.js` … `willis3d.js` | Le dieci tavole 3D di neurologia e neurofisiologia (capitoli 47–56) |
 | `.claude/settings.json` | Impone Claude Opus 5.5 per lavorare sull'atlante |
+| `.claude/skills/tavola/SKILL.md` | La ricetta che Claude segue per creare o correggere una tavola (si carica da sola, anche con `/tavola`) |
+| `strumenti/verifica.js` | Controllo veloce delle scene 3D senza browser: `node strumenti/verifica.js` |
 | `cerca.js` | Ricerca nell'indice |
 | `guida.js` | Il riquadro «Cosa stai guardando» di ogni tavola (i testi stanno qui, uno per figura) |
 | `feedback.js` | Il pulsante «Suggerisci» e la lista delle proprie richieste |
