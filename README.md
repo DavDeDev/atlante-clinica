@@ -35,7 +35,9 @@ poi apri <http://localhost:8765/>.
 | `index.html` | La pagina: indice, tutti i capitoli, le tavole 2D e il loro codice, gli stili, il caricamento pigro delle tavole 3D |
 | `x3d.js` | Il motore 3D comune: geometria procedurale, rendering con contorni a inchiostro, rotazione, esploso, segni clinici, quiz |
 | `fx.js` | Suoni (WebAudio) e vibrazione comuni a tutte le tavole |
-| `neuro.js` | Neurologia e neurofisiologia (capitoli 47–56) |
+| `cervellogeo.js` | Geometria comune della neurologia (emisfero, nuclei, testa 10-20, impulsi, tracciati) |
+| `riflessi3d.js` … `willis3d.js` | Le dieci tavole 3D di neurologia e neurofisiologia (capitoli 47–56) |
+| `.claude/settings.json` | Impone Claude Opus 5.5 per lavorare sull'atlante |
 | `cerca.js` | Ricerca nell'indice |
 | `guida.js` | Il riquadro «Cosa stai guardando» di ogni tavola (i testi stanno qui, uno per figura) |
 | `feedback.js` | Il pulsante «Suggerisci» e la lista delle proprie richieste |

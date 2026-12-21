@@ -141,7 +141,9 @@
     alcol: ['alcol', 'etanol', 'ebbrezz', 'widmark'], pelle: ['cute', 'cutan', 'derm', 'epiderm'],
     respiro: ['respir', 'apnea', 'polmon'], sonno: ['apnea', 'russ', 'sonno'], vaccino: ['vaccin', 'immunizz'],
     mestruazioni: ['mestru', 'ovula', 'endometr'], ciclo: ['mestru', 'ovula', 'cardiaco'],
-    ecg: ['elettrocardio'], ctg: ['cardiotocograf'], tumori: ['tumor', 'cancro', 'neoplas', 'oncolog']
+    ecg: ['elettrocardio'], ctg: ['cardiotocograf'], tumori: ['tumor', 'cancro', 'neoplas', 'oncolog'],
+    cervello: ['neuro', 'cortec', 'encefal', 'emisfer'], neurologia: ['neuro', 'cortec', 'riflessi'], ictus: ['willis', 'circolazione cerebrale', 'ischemi'], stroke: ['willis', 'ischemi'],
+    eeg: ['elettroencefalo', 'ritmi'], epilessia: ['eeg', 'punta', 'assenz'], afasia: ['linguaggio', 'broca', 'wernicke'], parkinson: ['nuclei della base', 'gangli', 'dopamin'], memoria: ['ippocamp', 'ltp']
   };
   var STOP = {}; ['vista', 'visto', 'visti', 'lato', 'taglio', 'tagliato', 'tagliata', 'meta', 'sezione', 'modello', 'figura', 'tavola', 'destra', 'sinistra', 'sopra', 'sotto', 'guarda', 'scena', 'premi', 'scorri'].forEach(function (w) { STOP[w] = 1; });
   function score(it, terms, fuzzy) {

@@ -4,6 +4,15 @@ Questo repository è il codice dell'atlante. Chi lo usa è una studentessa di me
 studia, chiedendo nuovi capitoli, correzioni e miglioramenti. Il tuo lavoro è aggiungere e rifinire tavole mantenendo
 lo stile, la precisione clinica e la struttura che ci sono già.
 
+## Modello obbligatorio: Claude Opus 5.5
+
+**Le tavole si fanno solo con Opus 5.5 (`claude-opus-5-5`).** Prima di creare, rifare o modificare una tavola
+(un file `*3d.js`, la geometria, i quiz, il testo di una figura) controlla con quale modello stai girando. Se non sei
+Opus 5.5 (per esempio Sonnet o Haiku), **non iniziare**: rispondi che per le tavole serve Opus 5.5 e chiedi di
+cambiare modello con `/model claude-opus-5-5` (o dal selettore del modello nell'app), poi di ripetere la richiesta.
+Non fare eccezioni nemmeno per «una modifica piccola». `.claude/settings.json` imposta già Opus 5.5 e limita la scelta
+del modello per questo progetto.
+
 ## Regole di fondo
 
 - **Tutto in italiano**: testi della pagina, etichette, quiz, commenti nel codice, messaggi di commit.
@@ -39,7 +48,16 @@ si usa molto da mobile.
   in modo che non rompa le altre 40 e passa a provarne qualcuna.
 - Un file `*3d.js` per tavola 3D. La prima riga di commento dice quale tavola è e cosa mostra, con le unità e gli
   assi. Prendi come modello una tavola recente e simile per tipo (es. `sport3d.js`, `nutri3d.js`, `fisio3d.js`).
-- `neuro.js` contiene tutta la neurologia (capitoli 47–56).
+- `cervellogeo.js` è la geometria comune della neurologia (Tav. 47–56): emisfero procedurale con solchi e regioni
+  (`hemisphere`), nuclei profondi (`DEEP`), testa con elettrodi 10-20, impulsi lungo una via (`Pulses`), tracciati che
+  scorrono (`Trace`), tavolette (`board`) e matrici (`TR`, `SC`, `ROT`, `MUL`). Le tavole di neurologia sono
+  `riflessi3d.js`, `motoria3d.js`, `gangli3d.js`, `parietale3d.js`, `linguaggio3d.js`, `eeg3d.js`, `eegritmi3d.js`,
+  `memoria3d.js`, `glia3d.js`, `willis3d.js`: usale come modello per una nuova tavola di neurologia. Sotto ogni
+  figura di neurologia c'è un blocco `.bk-deep` con «Perché funziona così», «Da sapere per l'esame» e le correzioni
+  agli appunti.
+- **Niente tavole 2D piatte nuove.** Ogni nuova tavola è 3D come le altre: modello ruotabile, parti selezionabili
+  (`GROUPS`), etichette (`marks`, al massimo ~6 su telefono), comandi che cambiano la scena, animazione, quiz con
+  `reveal` che mostra la risposta sulla scena.
 - `guida.js`: il riquadro «Cosa stai guardando», un testo per figura, indicizzato con l'id della `<figure>`
   (`'cap-sport': { t: 'cosa si vede', p: 'cosa provare' }`).
 - `cerca.js`: la ricerca nell'indice; indicizza da sola i titoli dell'indice e i testi della guida. Se un argomento

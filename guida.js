@@ -169,7 +169,38 @@
       p: 'Tocca un focolaio e ascolta; scegli un soffio e guarda il getto attraverso la valvola malata.' },
     'cap-ciclocuore': {
       t: 'Lo stesso <b>cuore aperto</b>, che batte lentamente seguendo il ciclo cardiaco: le valvole si aprono e si chiudono, il ventricolo si svuota e si riempie. Il grafico accanto (Wiggers) segue lo stesso istante.',
-      p: 'Scegli una valvulopatia o fermati su una fase e guarda pressioni e valvole.' }
+      p: 'Scegli una valvulopatia o fermati su una fase e guarda pressioni e valvole.' },
+    /* ---------- neurologia e neurofisiologia ---------- */
+    'cap-nf-riflessi': {
+      t: 'Le <b>gambe di un paziente seduto</b> con il martelletto sul tendine rotuleo e, dietro, un <b>segmento di midollo</b> ingrandito con le fibre che entrano ed escono; a destra la tavoletta con i <b>tracciati EMG</b> dei muscoli.',
+      p: 'Scegli un riflesso (miotatico, Golgi, flessione, generatore del passo) e guarda gli impulsi correre lungo le fibre e i muscoli contrarsi o rilassarsi.' },
+    'cap-nf-motoria': {
+      t: 'L’<b>emisfero sinistro visto da fuori</b>: la striscia della corteccia motoria e di quella sensitiva divisa per parti del corpo, e i fasci che scendono nel midollo. Accanto, un esperimento di <b>registrazione di neuroni</b> mentre la mano raggiunge un bersaglio.',
+      p: 'Tocca una parte del corpo per accendere la sua zona di corteccia; scegli una direzione e guarda quali neuroni scaricano e dove punta il vettore di popolazione.' },
+    'cap-nf-gangli': {
+      t: 'I <b>nuclei della base</b> di sinistra nella loro posizione vera, sotto una calotta di corteccia, con le vie colorate per neurotrasmettitore; a sinistra il <b>braccio destro</b> del paziente che si muove come il circuito permette.',
+      p: 'Passa da normale a Parkinson, levodopa, stimolazione profonda, Huntington ed emiballismo: guarda quali nuclei si accendono o tacciono e come si muove il braccio.' },
+    'cap-nf-parietale': {
+      t: 'L’<b>emisfero sinistro visto da fuori</b> con le aree visive, parietali e premotorie, e davanti un <b>tavolo</b> con una tazza: l’occhio la guarda, la mano la raggiunge e l’afferra. In basso i tracciati di alcuni neuroni.',
+      p: 'Segui la via ventrale e quella dorsale, poi prova le lesioni (atassia ottica, neglect) e i neuroni specchio.' },
+    'cap-nf-linguaggio': {
+      t: 'L’<b>emisfero sinistro</b> con le aree del linguaggio (Broca, Wernicke, giro angolare) e il fascicolo arcuato; accanto un <b>orecchio</b>, la <b>bocca</b> e una pagina scritta.',
+      p: 'Scegli un compito (ascoltare, ripetere, leggere, parlare), poi una lesione: guarda dove si interrompe la via e leggi il dialogo con il paziente.' },
+    'cap-nf-eeg': {
+      t: 'Un <b>blocco di corteccia ingrandito</b> con i neuroni piramidali e l’elettrodo sopra, e una <b>testa con i 19 elettrodi</b> del sistema 10-20; a sinistra i tracciati dell’EEG.',
+      p: 'Cambia il tipo di sinapsi e l’orientamento dei neuroni per vedere il segno dell’onda; poi metti una punta su un elettrodo e cambia montaggio per trovare l’inversione di fase.' },
+    'cap-nf-eegritmi': {
+      t: 'La <b>testa di un paziente</b> con la cuffia dell’EEG, gli occhi e una lampada stroboscopica; accanto l’<b>elettroencefalografo</b> con sei canali che scorrono e le bande di frequenza.',
+      p: 'Fai aprire e chiudere gli occhi, pensare a un movimento della mano, dormire, iperventilare, o accendi la lampada a diverse frequenze.' },
+    'cap-nf-memoria': {
+      t: 'A sinistra il <b>cervello visto da destra</b>: ippocampo, amigdala, talamo, striato e cervelletto davanti alla faccia interna dell’emisfero. A destra una <b>sinapsi dell’ippocampo</b> molto ingrandita, con il grafico dell’EPSP.',
+      p: 'Scegli un tipo di memoria e mostra il cervello di H.M.; poi fai l’esperimento dell’LTP passo per passo, anche con l’APV.' },
+    'cap-nf-glia': {
+      t: 'Un <b>capillare del cervello aperto sul davanti</b>, avvolto dai piedi di un astrocita; attorno un neurone con la sinapsi, un oligodendrocita con la mielina e una microglia.',
+      p: 'Scegli una cellula per vederla da sola, o un processo: la sinapsi attiva, il vaso che si dilata, la barriera che si apre con il danno.' },
+    'cap-nf-circolo': {
+      t: 'Il <b>cervello visto dal basso</b>, con il davanti in alto, i territori delle arterie cerebrali colorati e il <b>poligono di Willis</b>; accanto il grafico dell’autoregolazione e un’arteriola in sezione.',
+      p: 'Chiudi una carotide, l’ACM o la basilare e guarda dove va il sangue; poi abbassa la pressione o alza la pressione intracranica e segui il punto sulla curva.' }
   };
 
   var css = '.sg{position:absolute;z-index:6;top:38px;left:14px;width:min(330px,calc(100% - 28px));padding:12px 14px 10px;border-radius:10px;' +
